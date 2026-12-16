@@ -1,0 +1,1211 @@
+{
+  "metadata": {
+    "project": "escaner-red-auditoria-tls",
+    "organization": "Banco Caribe Digital (Flota Sintética)",
+    "reference_date": "2026-06-15",
+    "scope": "defensive_synthetic_and_loopback_only"
+  },
+  "risk_summary": {
+    "risk_score": 61.9,
+    "security_posture_score": 38.1,
+    "risk_level": "ALTO",
+    "mean_endpoint_risk": 48.8,
+    "endpoints_with_critical": 3,
+    "total_endpoints": 8,
+    "per_endpoint_risk": {
+      "api-gateway-prod": 2,
+      "core-banking-api": 12,
+      "auth-oauth-service": 22,
+      "mobile-bff-service": 32,
+      "legacy-payment-switch": 100,
+      "internal-admin-portal": 100,
+      "staging-db-cluster": 100,
+      "reporting-analytics-api": 22
+    }
+  },
+  "port_audit": {
+    "mode": "offline_inventory",
+    "total_endpoints": 8,
+    "total_open_ports": 16,
+    "high_or_critical_ports": 7,
+    "banner_disclosure_count": 15,
+    "severity_counts": {
+      "CRÍTICA": 2,
+      "ALTA": 5,
+      "MEDIA": 2,
+      "BAJA": 7
+    },
+    "services_summary": [
+      {
+        "port": 21,
+        "service": "FTP",
+        "severity": "CRÍTICA",
+        "encrypted": false,
+        "count": 1,
+        "endpoints": [
+          "legacy-payment-switch"
+        ]
+      },
+      {
+        "port": 23,
+        "service": "Telnet",
+        "severity": "CRÍTICA",
+        "encrypted": false,
+        "count": 1,
+        "endpoints": [
+          "legacy-payment-switch"
+        ]
+      },
+      {
+        "port": 80,
+        "service": "HTTP",
+        "severity": "ALTA",
+        "encrypted": false,
+        "count": 1,
+        "endpoints": [
+          "mobile-bff-service"
+        ]
+      },
+      {
+        "port": 3306,
+        "service": "MySQL",
+        "severity": "ALTA",
+        "encrypted": false,
+        "count": 1,
+        "endpoints": [
+          "staging-db-cluster"
+        ]
+      },
+      {
+        "port": 5432,
+        "service": "PostgreSQL",
+        "severity": "ALTA",
+        "encrypted": false,
+        "count": 1,
+        "endpoints": [
+          "staging-db-cluster"
+        ]
+      },
+      {
+        "port": 6379,
+        "service": "Redis",
+        "severity": "ALTA",
+        "encrypted": false,
+        "count": 1,
+        "endpoints": [
+          "staging-db-cluster"
+        ]
+      },
+      {
+        "port": 27017,
+        "service": "MongoDB",
+        "severity": "ALTA",
+        "encrypted": false,
+        "count": 1,
+        "endpoints": [
+          "reporting-analytics-api"
+        ]
+      },
+      {
+        "port": 22,
+        "service": "SSH",
+        "severity": "MEDIA",
+        "encrypted": true,
+        "count": 2,
+        "endpoints": [
+          "core-banking-api",
+          "internal-admin-portal"
+        ]
+      },
+      {
+        "port": 443,
+        "service": "HTTPS",
+        "severity": "BAJA",
+        "encrypted": true,
+        "count": 7,
+        "endpoints": [
+          "api-gateway-prod",
+          "core-banking-api",
+          "auth-oauth-service",
+          "mobile-bff-service",
+          "legacy-payment-switch",
+          "internal-admin-portal",
+          "reporting-analytics-api"
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "endpoint": "legacy-payment-switch",
+        "host": "pagos-legacy.caribedigital.local",
+        "environment": "Producción (Legado)",
+        "exposure": "VLAN Pagos",
+        "port": 21,
+        "service": "FTP",
+        "severity": "CRÍTICA",
+        "encrypted": false,
+        "risk_weight": 35,
+        "rationale": "Transfiere credenciales y archivos en texto claro; vulnerable a intercepción (sniffing) y ataques de fuerza bruta.",
+        "remediation": "Deshabilitar FTP inmediatamente y migrar a SFTP (puerto 22) o FTPS con TLS 1.3.",
+        "banner": "vsFTPd 2.3.4",
+        "banner_leak": true,
+        "banner_note": "El banner expone versión exacta o estado del servicio (facilita fingerprinting; conviene ofuscar server_tokens)."
+      },
+      {
+        "endpoint": "legacy-payment-switch",
+        "host": "pagos-legacy.caribedigital.local",
+        "environment": "Producción (Legado)",
+        "exposure": "VLAN Pagos",
+        "port": 23,
+        "service": "Telnet",
+        "severity": "CRÍTICA",
+        "encrypted": false,
+        "risk_weight": 35,
+        "rationale": "Protocolo de administración obsoleto completamente en texto claro (incumple PCI-DSS y buenas prácticas básicas).",
+        "remediation": "Desactivar el demonio Telnet de inmediato, bloquear el puerto 23 en firewall y administrar exclusivamente por SSH.",
+        "banner": "Linux telnetd",
+        "banner_leak": false,
+        "banner_note": ""
+      },
+      {
+        "endpoint": "mobile-bff-service",
+        "host": "mobile.caribedigital.local",
+        "environment": "Producción (DMZ)",
+        "exposure": "Pública",
+        "port": 80,
+        "service": "HTTP",
+        "severity": "ALTA",
+        "encrypted": false,
+        "risk_weight": 20,
+        "rationale": "Tráfico web sin cifrado TLS; expone sesiones, tokens y datos bancarios a ataques Man-in-the-Middle (MitM).",
+        "remediation": "Forzar redirección permanente 301 a HTTPS, habilitar cabecera HSTS o cerrar el puerto 80 si el servicio es interno.",
+        "banner": "nginx/1.24.0",
+        "banner_leak": true,
+        "banner_note": "El banner expone versión exacta o estado del servicio (facilita fingerprinting; conviene ofuscar server_tokens)."
+      },
+      {
+        "endpoint": "staging-db-cluster",
+        "host": "db-staging.caribedigital.local",
+        "environment": "Staging",
+        "exposure": "Subred Staging",
+        "port": 3306,
+        "service": "MySQL",
+        "severity": "ALTA",
+        "encrypted": false,
+        "risk_weight": 20,
+        "rationale": "Puerto de base de datos relacional expuesto directamente; aumenta la superficie de ataque contra datos sensibles.",
+        "remediation": "Aislar la base de datos en subred privada sin exposición externa, exigir TLS mutuo y restringir origen por firewall.",
+        "banner": "MySQL 8.0.35",
+        "banner_leak": true,
+        "banner_note": "El banner expone versión exacta o estado del servicio (facilita fingerprinting; conviene ofuscar server_tokens)."
+      },
+      {
+        "endpoint": "staging-db-cluster",
+        "host": "db-staging.caribedigital.local",
+        "environment": "Staging",
+        "exposure": "Subred Staging",
+        "port": 5432,
+        "service": "PostgreSQL",
+        "severity": "ALTA",
+        "encrypted": false,
+        "risk_weight": 20,
+        "rationale": "Motor PostgreSQL accesible en red; si carece de segmentación o SSL obligatorio, compromete integridad y confidencialidad.",
+        "remediation": "Restringir pg_hba.conf a IPs de aplicación autorizadas, forzar sslmode=verify-full y mover a subred privada.",
+        "banner": "PostgreSQL 15.4",
+        "banner_leak": true,
+        "banner_note": "El banner expone versión exacta o estado del servicio (facilita fingerprinting; conviene ofuscar server_tokens)."
+      },
+      {
+        "endpoint": "staging-db-cluster",
+        "host": "db-staging.caribedigital.local",
+        "environment": "Staging",
+        "exposure": "Subred Staging",
+        "port": 6379,
+        "service": "Redis",
+        "severity": "ALTA",
+        "encrypted": false,
+        "risk_weight": 20,
+        "rationale": "Almacén en memoria frecuentemente desplegado sin autenticación (NOAUTH) ni TLS; riesgo de lectura de sesiones o RCE.",
+        "remediation": "Enlazar a interfaz privada/loopback, habilitar ACL/requirepass robusto, activar TLS y bloquear 6379 en firewall.",
+        "banner": "Redis 7.0.12 (NOAUTH)",
+        "banner_leak": true,
+        "banner_note": "El banner expone versión exacta o estado del servicio (facilita fingerprinting; conviene ofuscar server_tokens)."
+      },
+      {
+        "endpoint": "reporting-analytics-api",
+        "host": "reportes.caribedigital.local",
+        "environment": "Producción (Interna)",
+        "exposure": "Interna",
+        "port": 27017,
+        "service": "MongoDB",
+        "severity": "ALTA",
+        "encrypted": false,
+        "risk_weight": 20,
+        "rationale": "Base de datos documental expuesta; históricamente blanco de extorsión y filtraciones masivas por mala configuración.",
+        "remediation": "Deshabilitar exposición pública, activar autenticación SCRAM-SHA-256, cifrado TLS y reglas estrictas de firewall.",
+        "banner": "MongoDB 6.0",
+        "banner_leak": true,
+        "banner_note": "El banner expone versión exacta o estado del servicio (facilita fingerprinting; conviene ofuscar server_tokens)."
+      },
+      {
+        "endpoint": "core-banking-api",
+        "host": "core.caribedigital.local",
+        "environment": "Producción (Interna)",
+        "exposure": "Red Gestión",
+        "port": 22,
+        "service": "SSH",
+        "severity": "MEDIA",
+        "encrypted": true,
+        "risk_weight": 10,
+        "rationale": "Canal administrativo cifrado, pero expuesto puede sufrir ataques de fuerza bruta si no está restringido.",
+        "remediation": "Restringir acceso a red de gestión/bastion host, deshabilitar login por contraseña y exigir llaves SSH + MFA.",
+        "banner": "OpenSSH_9.6p1",
+        "banner_leak": true,
+        "banner_note": "El banner expone versión exacta o estado del servicio (facilita fingerprinting; conviene ofuscar server_tokens)."
+      },
+      {
+        "endpoint": "internal-admin-portal",
+        "host": "admin.caribedigital.local",
+        "environment": "Producción (Interna)",
+        "exposure": "Interna",
+        "port": 22,
+        "service": "SSH",
+        "severity": "MEDIA",
+        "encrypted": true,
+        "risk_weight": 10,
+        "rationale": "Canal administrativo cifrado, pero expuesto puede sufrir ataques de fuerza bruta si no está restringido.",
+        "remediation": "Restringir acceso a red de gestión/bastion host, deshabilitar login por contraseña y exigir llaves SSH + MFA.",
+        "banner": "OpenSSH_8.9p1",
+        "banner_leak": true,
+        "banner_note": "El banner expone versión exacta o estado del servicio (facilita fingerprinting; conviene ofuscar server_tokens)."
+      },
+      {
+        "endpoint": "api-gateway-prod",
+        "host": "gateway.caribedigital.local",
+        "environment": "Producción (DMZ)",
+        "exposure": "Pública (WAF)",
+        "port": 443,
+        "service": "HTTPS",
+        "severity": "BAJA",
+        "encrypted": true,
+        "risk_weight": 2,
+        "rationale": "Puerto estándar para tráfico web y APIs cifradas mediante TLS; requiere auditar versión TLS, cifrados y certificado X.509.",
+        "remediation": "Mantener TLS 1.2/1.3 con cifrados AEAD, renovación automatizada de certificados y cabeceras de seguridad HTTP.",
+        "banner": "nginx/1.26.1",
+        "banner_leak": true,
+        "banner_note": "El banner expone versión exacta o estado del servicio (facilita fingerprinting; conviene ofuscar server_tokens)."
+      },
+      {
+        "endpoint": "auth-oauth-service",
+        "host": "auth.caribedigital.local",
+        "environment": "Producción (DMZ)",
+        "exposure": "Pública (WAF)",
+        "port": 443,
+        "service": "HTTPS",
+        "severity": "BAJA",
+        "encrypted": true,
+        "risk_weight": 2,
+        "rationale": "Puerto estándar para tráfico web y APIs cifradas mediante TLS; requiere auditar versión TLS, cifrados y certificado X.509.",
+        "remediation": "Mantener TLS 1.2/1.3 con cifrados AEAD, renovación automatizada de certificados y cabeceras de seguridad HTTP.",
+        "banner": "Kong/3.6.1",
+        "banner_leak": true,
+        "banner_note": "El banner expone versión exacta o estado del servicio (facilita fingerprinting; conviene ofuscar server_tokens)."
+      },
+      {
+        "endpoint": "core-banking-api",
+        "host": "core.caribedigital.local",
+        "environment": "Producción (Interna)",
+        "exposure": "Interna",
+        "port": 443,
+        "service": "HTTPS",
+        "severity": "BAJA",
+        "encrypted": true,
+        "risk_weight": 2,
+        "rationale": "Puerto estándar para tráfico web y APIs cifradas mediante TLS; requiere auditar versión TLS, cifrados y certificado X.509.",
+        "remediation": "Mantener TLS 1.2/1.3 con cifrados AEAD, renovación automatizada de certificados y cabeceras de seguridad HTTP.",
+        "banner": "Envoy/1.30",
+        "banner_leak": true,
+        "banner_note": "El banner expone versión exacta o estado del servicio (facilita fingerprinting; conviene ofuscar server_tokens)."
+      },
+      {
+        "endpoint": "internal-admin-portal",
+        "host": "admin.caribedigital.local",
+        "environment": "Producción (Interna)",
+        "exposure": "Interna",
+        "port": 443,
+        "service": "HTTPS",
+        "severity": "BAJA",
+        "encrypted": true,
+        "risk_weight": 2,
+        "rationale": "Puerto estándar para tráfico web y APIs cifradas mediante TLS; requiere auditar versión TLS, cifrados y certificado X.509.",
+        "remediation": "Mantener TLS 1.2/1.3 con cifrados AEAD, renovación automatizada de certificados y cabeceras de seguridad HTTP.",
+        "banner": "Apache/2.4.58",
+        "banner_leak": true,
+        "banner_note": "El banner expone versión exacta o estado del servicio (facilita fingerprinting; conviene ofuscar server_tokens)."
+      },
+      {
+        "endpoint": "legacy-payment-switch",
+        "host": "pagos-legacy.caribedigital.local",
+        "environment": "Producción (Legado)",
+        "exposure": "VLAN Pagos",
+        "port": 443,
+        "service": "HTTPS",
+        "severity": "BAJA",
+        "encrypted": true,
+        "risk_weight": 2,
+        "rationale": "Puerto estándar para tráfico web y APIs cifradas mediante TLS; requiere auditar versión TLS, cifrados y certificado X.509.",
+        "remediation": "Mantener TLS 1.2/1.3 con cifrados AEAD, renovación automatizada de certificados y cabeceras de seguridad HTTP.",
+        "banner": "Apache/2.2.34",
+        "banner_leak": true,
+        "banner_note": "El banner expone versión exacta o estado del servicio (facilita fingerprinting; conviene ofuscar server_tokens)."
+      },
+      {
+        "endpoint": "mobile-bff-service",
+        "host": "mobile.caribedigital.local",
+        "environment": "Producción (DMZ)",
+        "exposure": "Pública",
+        "port": 443,
+        "service": "HTTPS",
+        "severity": "BAJA",
+        "encrypted": true,
+        "risk_weight": 2,
+        "rationale": "Puerto estándar para tráfico web y APIs cifradas mediante TLS; requiere auditar versión TLS, cifrados y certificado X.509.",
+        "remediation": "Mantener TLS 1.2/1.3 con cifrados AEAD, renovación automatizada de certificados y cabeceras de seguridad HTTP.",
+        "banner": "nginx/1.24.0",
+        "banner_leak": true,
+        "banner_note": "El banner expone versión exacta o estado del servicio (facilita fingerprinting; conviene ofuscar server_tokens)."
+      },
+      {
+        "endpoint": "reporting-analytics-api",
+        "host": "reportes.caribedigital.local",
+        "environment": "Producción (Interna)",
+        "exposure": "Interna",
+        "port": 443,
+        "service": "HTTPS",
+        "severity": "BAJA",
+        "encrypted": true,
+        "risk_weight": 2,
+        "rationale": "Puerto estándar para tráfico web y APIs cifradas mediante TLS; requiere auditar versión TLS, cifrados y certificado X.509.",
+        "remediation": "Mantener TLS 1.2/1.3 con cifrados AEAD, renovación automatizada de certificados y cabeceras de seguridad HTTP.",
+        "banner": "gunicorn/21.2.0",
+        "banner_leak": true,
+        "banner_note": "El banner expone versión exacta o estado del servicio (facilita fingerprinting; conviene ofuscar server_tokens)."
+      }
+    ],
+    "per_endpoint": {
+      "api-gateway-prod": [
+        {
+          "endpoint": "api-gateway-prod",
+          "host": "gateway.caribedigital.local",
+          "environment": "Producción (DMZ)",
+          "exposure": "Pública (WAF)",
+          "port": 443,
+          "service": "HTTPS",
+          "severity": "BAJA",
+          "encrypted": true,
+          "risk_weight": 2,
+          "rationale": "Puerto estándar para tráfico web y APIs cifradas mediante TLS; requiere auditar versión TLS, cifrados y certificado X.509.",
+          "remediation": "Mantener TLS 1.2/1.3 con cifrados AEAD, renovación automatizada de certificados y cabeceras de seguridad HTTP.",
+          "banner": "nginx/1.26.1",
+          "banner_leak": true,
+          "banner_note": "El banner expone versión exacta o estado del servicio (facilita fingerprinting; conviene ofuscar server_tokens)."
+        }
+      ],
+      "core-banking-api": [
+        {
+          "endpoint": "core-banking-api",
+          "host": "core.caribedigital.local",
+          "environment": "Producción (Interna)",
+          "exposure": "Red Gestión",
+          "port": 22,
+          "service": "SSH",
+          "severity": "MEDIA",
+          "encrypted": true,
+          "risk_weight": 10,
+          "rationale": "Canal administrativo cifrado, pero expuesto puede sufrir ataques de fuerza bruta si no está restringido.",
+          "remediation": "Restringir acceso a red de gestión/bastion host, deshabilitar login por contraseña y exigir llaves SSH + MFA.",
+          "banner": "OpenSSH_9.6p1",
+          "banner_leak": true,
+          "banner_note": "El banner expone versión exacta o estado del servicio (facilita fingerprinting; conviene ofuscar server_tokens)."
+        },
+        {
+          "endpoint": "core-banking-api",
+          "host": "core.caribedigital.local",
+          "environment": "Producción (Interna)",
+          "exposure": "Interna",
+          "port": 443,
+          "service": "HTTPS",
+          "severity": "BAJA",
+          "encrypted": true,
+          "risk_weight": 2,
+          "rationale": "Puerto estándar para tráfico web y APIs cifradas mediante TLS; requiere auditar versión TLS, cifrados y certificado X.509.",
+          "remediation": "Mantener TLS 1.2/1.3 con cifrados AEAD, renovación automatizada de certificados y cabeceras de seguridad HTTP.",
+          "banner": "Envoy/1.30",
+          "banner_leak": true,
+          "banner_note": "El banner expone versión exacta o estado del servicio (facilita fingerprinting; conviene ofuscar server_tokens)."
+        }
+      ],
+      "auth-oauth-service": [
+        {
+          "endpoint": "auth-oauth-service",
+          "host": "auth.caribedigital.local",
+          "environment": "Producción (DMZ)",
+          "exposure": "Pública (WAF)",
+          "port": 443,
+          "service": "HTTPS",
+          "severity": "BAJA",
+          "encrypted": true,
+          "risk_weight": 2,
+          "rationale": "Puerto estándar para tráfico web y APIs cifradas mediante TLS; requiere auditar versión TLS, cifrados y certificado X.509.",
+          "remediation": "Mantener TLS 1.2/1.3 con cifrados AEAD, renovación automatizada de certificados y cabeceras de seguridad HTTP.",
+          "banner": "Kong/3.6.1",
+          "banner_leak": true,
+          "banner_note": "El banner expone versión exacta o estado del servicio (facilita fingerprinting; conviene ofuscar server_tokens)."
+        }
+      ],
+      "mobile-bff-service": [
+        {
+          "endpoint": "mobile-bff-service",
+          "host": "mobile.caribedigital.local",
+          "environment": "Producción (DMZ)",
+          "exposure": "Pública",
+          "port": 80,
+          "service": "HTTP",
+          "severity": "ALTA",
+          "encrypted": false,
+          "risk_weight": 20,
+          "rationale": "Tráfico web sin cifrado TLS; expone sesiones, tokens y datos bancarios a ataques Man-in-the-Middle (MitM).",
+          "remediation": "Forzar redirección permanente 301 a HTTPS, habilitar cabecera HSTS o cerrar el puerto 80 si el servicio es interno.",
+          "banner": "nginx/1.24.0",
+          "banner_leak": true,
+          "banner_note": "El banner expone versión exacta o estado del servicio (facilita fingerprinting; conviene ofuscar server_tokens)."
+        },
+        {
+          "endpoint": "mobile-bff-service",
+          "host": "mobile.caribedigital.local",
+          "environment": "Producción (DMZ)",
+          "exposure": "Pública",
+          "port": 443,
+          "service": "HTTPS",
+          "severity": "BAJA",
+          "encrypted": true,
+          "risk_weight": 2,
+          "rationale": "Puerto estándar para tráfico web y APIs cifradas mediante TLS; requiere auditar versión TLS, cifrados y certificado X.509.",
+          "remediation": "Mantener TLS 1.2/1.3 con cifrados AEAD, renovación automatizada de certificados y cabeceras de seguridad HTTP.",
+          "banner": "nginx/1.24.0",
+          "banner_leak": true,
+          "banner_note": "El banner expone versión exacta o estado del servicio (facilita fingerprinting; conviene ofuscar server_tokens)."
+        }
+      ],
+      "legacy-payment-switch": [
+        {
+          "endpoint": "legacy-payment-switch",
+          "host": "pagos-legacy.caribedigital.local",
+          "environment": "Producción (Legado)",
+          "exposure": "VLAN Pagos",
+          "port": 21,
+          "service": "FTP",
+          "severity": "CRÍTICA",
+          "encrypted": false,
+          "risk_weight": 35,
+          "rationale": "Transfiere credenciales y archivos en texto claro; vulnerable a intercepción (sniffing) y ataques de fuerza bruta.",
+          "remediation": "Deshabilitar FTP inmediatamente y migrar a SFTP (puerto 22) o FTPS con TLS 1.3.",
+          "banner": "vsFTPd 2.3.4",
+          "banner_leak": true,
+          "banner_note": "El banner expone versión exacta o estado del servicio (facilita fingerprinting; conviene ofuscar server_tokens)."
+        },
+        {
+          "endpoint": "legacy-payment-switch",
+          "host": "pagos-legacy.caribedigital.local",
+          "environment": "Producción (Legado)",
+          "exposure": "VLAN Pagos",
+          "port": 23,
+          "service": "Telnet",
+          "severity": "CRÍTICA",
+          "encrypted": false,
+          "risk_weight": 35,
+          "rationale": "Protocolo de administración obsoleto completamente en texto claro (incumple PCI-DSS y buenas prácticas básicas).",
+          "remediation": "Desactivar el demonio Telnet de inmediato, bloquear el puerto 23 en firewall y administrar exclusivamente por SSH.",
+          "banner": "Linux telnetd",
+          "banner_leak": false,
+          "banner_note": ""
+        },
+        {
+          "endpoint": "legacy-payment-switch",
+          "host": "pagos-legacy.caribedigital.local",
+          "environment": "Producción (Legado)",
+          "exposure": "VLAN Pagos",
+          "port": 443,
+          "service": "HTTPS",
+          "severity": "BAJA",
+          "encrypted": true,
+          "risk_weight": 2,
+          "rationale": "Puerto estándar para tráfico web y APIs cifradas mediante TLS; requiere auditar versión TLS, cifrados y certificado X.509.",
+          "remediation": "Mantener TLS 1.2/1.3 con cifrados AEAD, renovación automatizada de certificados y cabeceras de seguridad HTTP.",
+          "banner": "Apache/2.2.34",
+          "banner_leak": true,
+          "banner_note": "El banner expone versión exacta o estado del servicio (facilita fingerprinting; conviene ofuscar server_tokens)."
+        }
+      ],
+      "internal-admin-portal": [
+        {
+          "endpoint": "internal-admin-portal",
+          "host": "admin.caribedigital.local",
+          "environment": "Producción (Interna)",
+          "exposure": "Interna",
+          "port": 22,
+          "service": "SSH",
+          "severity": "MEDIA",
+          "encrypted": true,
+          "risk_weight": 10,
+          "rationale": "Canal administrativo cifrado, pero expuesto puede sufrir ataques de fuerza bruta si no está restringido.",
+          "remediation": "Restringir acceso a red de gestión/bastion host, deshabilitar login por contraseña y exigir llaves SSH + MFA.",
+          "banner": "OpenSSH_8.9p1",
+          "banner_leak": true,
+          "banner_note": "El banner expone versión exacta o estado del servicio (facilita fingerprinting; conviene ofuscar server_tokens)."
+        },
+        {
+          "endpoint": "internal-admin-portal",
+          "host": "admin.caribedigital.local",
+          "environment": "Producción (Interna)",
+          "exposure": "Interna",
+          "port": 443,
+          "service": "HTTPS",
+          "severity": "BAJA",
+          "encrypted": true,
+          "risk_weight": 2,
+          "rationale": "Puerto estándar para tráfico web y APIs cifradas mediante TLS; requiere auditar versión TLS, cifrados y certificado X.509.",
+          "remediation": "Mantener TLS 1.2/1.3 con cifrados AEAD, renovación automatizada de certificados y cabeceras de seguridad HTTP.",
+          "banner": "Apache/2.4.58",
+          "banner_leak": true,
+          "banner_note": "El banner expone versión exacta o estado del servicio (facilita fingerprinting; conviene ofuscar server_tokens)."
+        }
+      ],
+      "staging-db-cluster": [
+        {
+          "endpoint": "staging-db-cluster",
+          "host": "db-staging.caribedigital.local",
+          "environment": "Staging",
+          "exposure": "Subred Staging",
+          "port": 3306,
+          "service": "MySQL",
+          "severity": "ALTA",
+          "encrypted": false,
+          "risk_weight": 20,
+          "rationale": "Puerto de base de datos relacional expuesto directamente; aumenta la superficie de ataque contra datos sensibles.",
+          "remediation": "Aislar la base de datos en subred privada sin exposición externa, exigir TLS mutuo y restringir origen por firewall.",
+          "banner": "MySQL 8.0.35",
+          "banner_leak": true,
+          "banner_note": "El banner expone versión exacta o estado del servicio (facilita fingerprinting; conviene ofuscar server_tokens)."
+        },
+        {
+          "endpoint": "staging-db-cluster",
+          "host": "db-staging.caribedigital.local",
+          "environment": "Staging",
+          "exposure": "Subred Staging",
+          "port": 5432,
+          "service": "PostgreSQL",
+          "severity": "ALTA",
+          "encrypted": false,
+          "risk_weight": 20,
+          "rationale": "Motor PostgreSQL accesible en red; si carece de segmentación o SSL obligatorio, compromete integridad y confidencialidad.",
+          "remediation": "Restringir pg_hba.conf a IPs de aplicación autorizadas, forzar sslmode=verify-full y mover a subred privada.",
+          "banner": "PostgreSQL 15.4",
+          "banner_leak": true,
+          "banner_note": "El banner expone versión exacta o estado del servicio (facilita fingerprinting; conviene ofuscar server_tokens)."
+        },
+        {
+          "endpoint": "staging-db-cluster",
+          "host": "db-staging.caribedigital.local",
+          "environment": "Staging",
+          "exposure": "Subred Staging",
+          "port": 6379,
+          "service": "Redis",
+          "severity": "ALTA",
+          "encrypted": false,
+          "risk_weight": 20,
+          "rationale": "Almacén en memoria frecuentemente desplegado sin autenticación (NOAUTH) ni TLS; riesgo de lectura de sesiones o RCE.",
+          "remediation": "Enlazar a interfaz privada/loopback, habilitar ACL/requirepass robusto, activar TLS y bloquear 6379 en firewall.",
+          "banner": "Redis 7.0.12 (NOAUTH)",
+          "banner_leak": true,
+          "banner_note": "El banner expone versión exacta o estado del servicio (facilita fingerprinting; conviene ofuscar server_tokens)."
+        }
+      ],
+      "reporting-analytics-api": [
+        {
+          "endpoint": "reporting-analytics-api",
+          "host": "reportes.caribedigital.local",
+          "environment": "Producción (Interna)",
+          "exposure": "Interna",
+          "port": 27017,
+          "service": "MongoDB",
+          "severity": "ALTA",
+          "encrypted": false,
+          "risk_weight": 20,
+          "rationale": "Base de datos documental expuesta; históricamente blanco de extorsión y filtraciones masivas por mala configuración.",
+          "remediation": "Deshabilitar exposición pública, activar autenticación SCRAM-SHA-256, cifrado TLS y reglas estrictas de firewall.",
+          "banner": "MongoDB 6.0",
+          "banner_leak": true,
+          "banner_note": "El banner expone versión exacta o estado del servicio (facilita fingerprinting; conviene ofuscar server_tokens)."
+        },
+        {
+          "endpoint": "reporting-analytics-api",
+          "host": "reportes.caribedigital.local",
+          "environment": "Producción (Interna)",
+          "exposure": "Interna",
+          "port": 443,
+          "service": "HTTPS",
+          "severity": "BAJA",
+          "encrypted": true,
+          "risk_weight": 2,
+          "rationale": "Puerto estándar para tráfico web y APIs cifradas mediante TLS; requiere auditar versión TLS, cifrados y certificado X.509.",
+          "remediation": "Mantener TLS 1.2/1.3 con cifrados AEAD, renovación automatizada de certificados y cabeceras de seguridad HTTP.",
+          "banner": "gunicorn/21.2.0",
+          "banner_leak": true,
+          "banner_note": "El banner expone versión exacta o estado del servicio (facilita fingerprinting; conviene ofuscar server_tokens)."
+        }
+      ]
+    }
+  },
+  "tls_audit": {
+    "reference_date": "2026-06-15",
+    "total_endpoints": 8,
+    "total_findings": 15,
+    "severity_counts": {
+      "CRÍTICA": 8,
+      "ALTA": 6,
+      "MEDIA": 1,
+      "BAJA": 0
+    },
+    "protocol_counts": {
+      "TLSv1.3": 2,
+      "TLSv1.2": 4,
+      "TLSv1.0": 1,
+      "TLSv1.1": 1
+    },
+    "category_counts": {
+      "Protocolo TLS": 2,
+      "Cipher Suite": 3,
+      "Clave Pública": 1,
+      "Expiración": 5,
+      "Firma X.509": 1,
+      "Confianza / SAN": 3
+    },
+    "grade_counts": {
+      "A+": 2,
+      "C": 1,
+      "B": 1,
+      "F": 3,
+      "A": 1
+    },
+    "certificate_health": {
+      "expired": 2,
+      "expiring_lt_30d": 2,
+      "expiring_30_to_60d": 1,
+      "healthy_ge_60d": 3
+    },
+    "endpoints": [
+      {
+        "endpoint": "api-gateway-prod",
+        "host": "gateway.caribedigital.local",
+        "environment": "Producción (DMZ)",
+        "protocol": "TLSv1.3",
+        "protocol_status": "ÓPTIMA",
+        "cipher_suite": "TLS_AES_256_GCM_SHA384",
+        "key_algorithm": "ECDSA",
+        "key_size": 384,
+        "signature_algorithm": "SHA384withECDSA",
+        "issuer": "DigiCert Global G2",
+        "self_signed": false,
+        "san_dns_names": [
+          "gateway.caribedigital.local",
+          "*.caribedigital.local"
+        ],
+        "san_match": true,
+        "not_after": "2027-01-11",
+        "days_to_expiry": 210,
+        "expiry_status": "VIGENTE",
+        "overall_status": "ÓPTIMA",
+        "grade": "A+",
+        "findings_count": 0,
+        "findings": []
+      },
+      {
+        "endpoint": "core-banking-api",
+        "host": "core.caribedigital.local",
+        "environment": "Producción (Interna)",
+        "protocol": "TLSv1.3",
+        "protocol_status": "ÓPTIMA",
+        "cipher_suite": "TLS_CHACHA20_POLY1305_SHA256",
+        "key_algorithm": "RSA",
+        "key_size": 4096,
+        "signature_algorithm": "SHA256withRSA",
+        "issuer": "CaribeDigital Enterprise CA",
+        "self_signed": false,
+        "san_dns_names": [
+          "core.caribedigital.local"
+        ],
+        "san_match": true,
+        "not_after": "2026-11-07",
+        "days_to_expiry": 145,
+        "expiry_status": "VIGENTE",
+        "overall_status": "ÓPTIMA",
+        "grade": "A+",
+        "findings_count": 0,
+        "findings": []
+      },
+      {
+        "endpoint": "auth-oauth-service",
+        "host": "auth.caribedigital.local",
+        "environment": "Producción (DMZ)",
+        "protocol": "TLSv1.2",
+        "protocol_status": "OK",
+        "cipher_suite": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384",
+        "key_algorithm": "RSA",
+        "key_size": 2048,
+        "signature_algorithm": "SHA256withRSA",
+        "issuer": "DigiCert Global G2",
+        "self_signed": false,
+        "san_dns_names": [
+          "auth.caribedigital.local"
+        ],
+        "san_match": true,
+        "not_after": "2026-07-07",
+        "days_to_expiry": 22,
+        "expiry_status": "URGENTE (<30d)",
+        "overall_status": "ALTA",
+        "grade": "C",
+        "findings_count": 1,
+        "findings": [
+          {
+            "endpoint": "auth-oauth-service",
+            "host": "auth.caribedigital.local",
+            "environment": "Producción (DMZ)",
+            "category": "Expiración",
+            "severity": "ALTA",
+            "title": "Certificado próximo a expirar (22 días)",
+            "evidence": "not_after=2026-07-07 (22 días)",
+            "remediation": "Programar renovación urgente antes de 7 días y configurar alertas tempranas de ciclo de vida PKI."
+          }
+        ]
+      },
+      {
+        "endpoint": "mobile-bff-service",
+        "host": "mobile.caribedigital.local",
+        "environment": "Producción (DMZ)",
+        "protocol": "TLSv1.2",
+        "protocol_status": "OK",
+        "cipher_suite": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256",
+        "key_algorithm": "RSA",
+        "key_size": 2048,
+        "signature_algorithm": "SHA256withRSA",
+        "issuer": "Let's Encrypt R3",
+        "self_signed": false,
+        "san_dns_names": [
+          "mobile.caribedigital.local"
+        ],
+        "san_match": true,
+        "not_after": "2026-08-02",
+        "days_to_expiry": 48,
+        "expiry_status": "PREVENTIVO (<60d)",
+        "overall_status": "MEDIA",
+        "grade": "B",
+        "findings_count": 1,
+        "findings": [
+          {
+            "endpoint": "mobile-bff-service",
+            "host": "mobile.caribedigital.local",
+            "environment": "Producción (DMZ)",
+            "category": "Expiración",
+            "severity": "MEDIA",
+            "title": "Renovación recomendada pronto (48 días)",
+            "evidence": "not_after=2026-08-02 (48 días)",
+            "remediation": "Planificar la rotación del certificado dentro de la ventana de mantenimiento del próximo mes."
+          }
+        ]
+      },
+      {
+        "endpoint": "legacy-payment-switch",
+        "host": "pagos-legacy.caribedigital.local",
+        "environment": "Producción (Legado)",
+        "protocol": "TLSv1.0",
+        "protocol_status": "CRÍTICA",
+        "cipher_suite": "TLS_RSA_WITH_3DES_EDE_CBC_SHA",
+        "key_algorithm": "RSA",
+        "key_size": 1024,
+        "signature_algorithm": "SHA1withRSA",
+        "issuer": "Legacy Internal CA v1",
+        "self_signed": false,
+        "san_dns_names": [
+          "pagos-legacy.caribedigital.local"
+        ],
+        "san_match": true,
+        "not_after": "2026-06-01",
+        "days_to_expiry": -14,
+        "expiry_status": "VENCIDO",
+        "overall_status": "CRÍTICA",
+        "grade": "F",
+        "findings_count": 5,
+        "findings": [
+          {
+            "endpoint": "legacy-payment-switch",
+            "host": "pagos-legacy.caribedigital.local",
+            "environment": "Producción (Legado)",
+            "category": "Protocolo TLS",
+            "severity": "CRÍTICA",
+            "title": "Protocolo TLS deprecado (TLSv1.0)",
+            "evidence": "protocol=TLSv1.0 (deprecado por RFC 8996)",
+            "remediation": "Deshabilitar TLSv1.0 en el balanceador/servidor y migrar a TLSv1.2 (AEAD) o TLSv1.3."
+          },
+          {
+            "endpoint": "legacy-payment-switch",
+            "host": "pagos-legacy.caribedigital.local",
+            "environment": "Producción (Legado)",
+            "category": "Cipher Suite",
+            "severity": "CRÍTICA",
+            "title": "Cipher suite rota o insegura (3DES)",
+            "evidence": "TLS_RSA_WITH_3DES_EDE_CBC_SHA",
+            "remediation": "Deshabilitar cifrados débiles (RC4, 3DES, NULL, EXPORT) y restringir a suites AEAD con PFS (AES-GCM o CHACHA20-POLY1305)."
+          },
+          {
+            "endpoint": "legacy-payment-switch",
+            "host": "pagos-legacy.caribedigital.local",
+            "environment": "Producción (Legado)",
+            "category": "Clave Pública",
+            "severity": "CRÍTICA",
+            "title": "Clave RSA insuficiente (1024 bits)",
+            "evidence": "RSA-1024 (mínimo seguro: 2048 bits)",
+            "remediation": "Reemitir el certificado con clave RSA de al menos 2048/4096 bits o migrar a ECDSA P-256/P-384."
+          },
+          {
+            "endpoint": "legacy-payment-switch",
+            "host": "pagos-legacy.caribedigital.local",
+            "environment": "Producción (Legado)",
+            "category": "Firma X.509",
+            "severity": "CRÍTICA",
+            "title": "Algoritmo de firma obsoleto (SHA1withRSA)",
+            "evidence": "signature=SHA1withRSA",
+            "remediation": "Sustituir certificados firmados con SHA-1/MD5 por firmas SHA-256 o SHA-384 emitidas por una CA vigente."
+          },
+          {
+            "endpoint": "legacy-payment-switch",
+            "host": "pagos-legacy.caribedigital.local",
+            "environment": "Producción (Legado)",
+            "category": "Expiración",
+            "severity": "CRÍTICA",
+            "title": "Certificado X.509 vencido (hace 14 días)",
+            "evidence": "not_after=2026-06-01 (-14 días)",
+            "remediation": "Renovar y desplegar inmediatamente un certificado válido e implementar automatización ACME/cert-manager."
+          }
+        ]
+      },
+      {
+        "endpoint": "internal-admin-portal",
+        "host": "admin.caribedigital.local",
+        "environment": "Producción (Interna)",
+        "protocol": "TLSv1.1",
+        "protocol_status": "CRÍTICA",
+        "cipher_suite": "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA",
+        "key_algorithm": "RSA",
+        "key_size": 2048,
+        "signature_algorithm": "SHA256withRSA",
+        "issuer": "Self-Signed (admin.caribedigital.local)",
+        "self_signed": true,
+        "san_dns_names": [
+          "portal-old.caribedigital.local"
+        ],
+        "san_match": false,
+        "not_after": "2026-06-27",
+        "days_to_expiry": 12,
+        "expiry_status": "URGENTE (<30d)",
+        "overall_status": "CRÍTICA",
+        "grade": "F",
+        "findings_count": 5,
+        "findings": [
+          {
+            "endpoint": "internal-admin-portal",
+            "host": "admin.caribedigital.local",
+            "environment": "Producción (Interna)",
+            "category": "Protocolo TLS",
+            "severity": "CRÍTICA",
+            "title": "Protocolo TLS deprecado (TLSv1.1)",
+            "evidence": "protocol=TLSv1.1 (deprecado por RFC 8996)",
+            "remediation": "Deshabilitar TLSv1.1 en el balanceador/servidor y migrar a TLSv1.2 (AEAD) o TLSv1.3."
+          },
+          {
+            "endpoint": "internal-admin-portal",
+            "host": "admin.caribedigital.local",
+            "environment": "Producción (Interna)",
+            "category": "Cipher Suite",
+            "severity": "ALTA",
+            "title": "Cipher suite CBC con MAC SHA-1 obsoleto",
+            "evidence": "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA",
+            "remediation": "Reemplazar suites CBC-SHA1 por cifrados AEAD modernos (TLS_AES_256_GCM_SHA384 o ECDHE-*-AES256-GCM-SHA384)."
+          },
+          {
+            "endpoint": "internal-admin-portal",
+            "host": "admin.caribedigital.local",
+            "environment": "Producción (Interna)",
+            "category": "Expiración",
+            "severity": "ALTA",
+            "title": "Certificado próximo a expirar (12 días)",
+            "evidence": "not_after=2026-06-27 (12 días)",
+            "remediation": "Programar renovación urgente antes de 7 días y configurar alertas tempranas de ciclo de vida PKI."
+          },
+          {
+            "endpoint": "internal-admin-portal",
+            "host": "admin.caribedigital.local",
+            "environment": "Producción (Interna)",
+            "category": "Confianza / SAN",
+            "severity": "ALTA",
+            "title": "Certificado autofirmado (sin cadena CA confiable)",
+            "evidence": "issuer=Self-Signed (admin.caribedigital.local) (self_signed=True)",
+            "remediation": "Emitir certificado mediante la PKI corporativa o una CA pública confiable para evitar bypasses de verificación."
+          },
+          {
+            "endpoint": "internal-admin-portal",
+            "host": "admin.caribedigital.local",
+            "environment": "Producción (Interna)",
+            "category": "Confianza / SAN",
+            "severity": "ALTA",
+            "title": "Hostname no coincide con SAN del certificado",
+            "evidence": "host=admin.caribedigital.local vs SAN=[portal-old.caribedigital.local]",
+            "remediation": "Reemitir el certificado incluyendo el FQDN exacto del servicio en la extensión Subject Alternative Name (SAN)."
+          }
+        ]
+      },
+      {
+        "endpoint": "staging-db-cluster",
+        "host": "db-staging.caribedigital.local",
+        "environment": "Staging",
+        "protocol": "TLSv1.2",
+        "protocol_status": "OK",
+        "cipher_suite": "TLS_RSA_WITH_RC4_128_SHA",
+        "key_algorithm": "RSA",
+        "key_size": 2048,
+        "signature_algorithm": "SHA256withRSA",
+        "issuer": "Self-Signed (db-staging)",
+        "self_signed": true,
+        "san_dns_names": [
+          "db-staging.caribedigital.local"
+        ],
+        "san_match": true,
+        "not_after": "2026-05-04",
+        "days_to_expiry": -42,
+        "expiry_status": "VENCIDO",
+        "overall_status": "CRÍTICA",
+        "grade": "F",
+        "findings_count": 3,
+        "findings": [
+          {
+            "endpoint": "staging-db-cluster",
+            "host": "db-staging.caribedigital.local",
+            "environment": "Staging",
+            "category": "Cipher Suite",
+            "severity": "CRÍTICA",
+            "title": "Cipher suite rota o insegura (RC4)",
+            "evidence": "TLS_RSA_WITH_RC4_128_SHA",
+            "remediation": "Deshabilitar cifrados débiles (RC4, 3DES, NULL, EXPORT) y restringir a suites AEAD con PFS (AES-GCM o CHACHA20-POLY1305)."
+          },
+          {
+            "endpoint": "staging-db-cluster",
+            "host": "db-staging.caribedigital.local",
+            "environment": "Staging",
+            "category": "Expiración",
+            "severity": "CRÍTICA",
+            "title": "Certificado X.509 vencido (hace 42 días)",
+            "evidence": "not_after=2026-05-04 (-42 días)",
+            "remediation": "Renovar y desplegar inmediatamente un certificado válido e implementar automatización ACME/cert-manager."
+          },
+          {
+            "endpoint": "staging-db-cluster",
+            "host": "db-staging.caribedigital.local",
+            "environment": "Staging",
+            "category": "Confianza / SAN",
+            "severity": "ALTA",
+            "title": "Certificado autofirmado (sin cadena CA confiable)",
+            "evidence": "issuer=Self-Signed (db-staging) (self_signed=True)",
+            "remediation": "Emitir certificado mediante la PKI corporativa o una CA pública confiable para evitar bypasses de verificación."
+          }
+        ]
+      },
+      {
+        "endpoint": "reporting-analytics-api",
+        "host": "reportes.caribedigital.local",
+        "environment": "Producción (Interna)",
+        "protocol": "TLSv1.2",
+        "protocol_status": "OK",
+        "cipher_suite": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384",
+        "key_algorithm": "ECDSA",
+        "key_size": 256,
+        "signature_algorithm": "SHA256withECDSA",
+        "issuer": "CaribeDigital Enterprise CA",
+        "self_signed": false,
+        "san_dns_names": [
+          "reportes.caribedigital.local"
+        ],
+        "san_match": true,
+        "not_after": "2026-09-11",
+        "days_to_expiry": 88,
+        "expiry_status": "VIGENTE",
+        "overall_status": "OK",
+        "grade": "A",
+        "findings_count": 0,
+        "findings": []
+      }
+    ],
+    "findings": [
+      {
+        "endpoint": "internal-admin-portal",
+        "host": "admin.caribedigital.local",
+        "environment": "Producción (Interna)",
+        "category": "Protocolo TLS",
+        "severity": "CRÍTICA",
+        "title": "Protocolo TLS deprecado (TLSv1.1)",
+        "evidence": "protocol=TLSv1.1 (deprecado por RFC 8996)",
+        "remediation": "Deshabilitar TLSv1.1 en el balanceador/servidor y migrar a TLSv1.2 (AEAD) o TLSv1.3."
+      },
+      {
+        "endpoint": "legacy-payment-switch",
+        "host": "pagos-legacy.caribedigital.local",
+        "environment": "Producción (Legado)",
+        "category": "Cipher Suite",
+        "severity": "CRÍTICA",
+        "title": "Cipher suite rota o insegura (3DES)",
+        "evidence": "TLS_RSA_WITH_3DES_EDE_CBC_SHA",
+        "remediation": "Deshabilitar cifrados débiles (RC4, 3DES, NULL, EXPORT) y restringir a suites AEAD con PFS (AES-GCM o CHACHA20-POLY1305)."
+      },
+      {
+        "endpoint": "legacy-payment-switch",
+        "host": "pagos-legacy.caribedigital.local",
+        "environment": "Producción (Legado)",
+        "category": "Clave Pública",
+        "severity": "CRÍTICA",
+        "title": "Clave RSA insuficiente (1024 bits)",
+        "evidence": "RSA-1024 (mínimo seguro: 2048 bits)",
+        "remediation": "Reemitir el certificado con clave RSA de al menos 2048/4096 bits o migrar a ECDSA P-256/P-384."
+      },
+      {
+        "endpoint": "legacy-payment-switch",
+        "host": "pagos-legacy.caribedigital.local",
+        "environment": "Producción (Legado)",
+        "category": "Expiración",
+        "severity": "CRÍTICA",
+        "title": "Certificado X.509 vencido (hace 14 días)",
+        "evidence": "not_after=2026-06-01 (-14 días)",
+        "remediation": "Renovar y desplegar inmediatamente un certificado válido e implementar automatización ACME/cert-manager."
+      },
+      {
+        "endpoint": "legacy-payment-switch",
+        "host": "pagos-legacy.caribedigital.local",
+        "environment": "Producción (Legado)",
+        "category": "Firma X.509",
+        "severity": "CRÍTICA",
+        "title": "Algoritmo de firma obsoleto (SHA1withRSA)",
+        "evidence": "signature=SHA1withRSA",
+        "remediation": "Sustituir certificados firmados con SHA-1/MD5 por firmas SHA-256 o SHA-384 emitidas por una CA vigente."
+      },
+      {
+        "endpoint": "legacy-payment-switch",
+        "host": "pagos-legacy.caribedigital.local",
+        "environment": "Producción (Legado)",
+        "category": "Protocolo TLS",
+        "severity": "CRÍTICA",
+        "title": "Protocolo TLS deprecado (TLSv1.0)",
+        "evidence": "protocol=TLSv1.0 (deprecado por RFC 8996)",
+        "remediation": "Deshabilitar TLSv1.0 en el balanceador/servidor y migrar a TLSv1.2 (AEAD) o TLSv1.3."
+      },
+      {
+        "endpoint": "staging-db-cluster",
+        "host": "db-staging.caribedigital.local",
+        "environment": "Staging",
+        "category": "Cipher Suite",
+        "severity": "CRÍTICA",
+        "title": "Cipher suite rota o insegura (RC4)",
+        "evidence": "TLS_RSA_WITH_RC4_128_SHA",
+        "remediation": "Deshabilitar cifrados débiles (RC4, 3DES, NULL, EXPORT) y restringir a suites AEAD con PFS (AES-GCM o CHACHA20-POLY1305)."
+      },
+      {
+        "endpoint": "staging-db-cluster",
+        "host": "db-staging.caribedigital.local",
+        "environment": "Staging",
+        "category": "Expiración",
+        "severity": "CRÍTICA",
+        "title": "Certificado X.509 vencido (hace 42 días)",
+        "evidence": "not_after=2026-05-04 (-42 días)",
+        "remediation": "Renovar y desplegar inmediatamente un certificado válido e implementar automatización ACME/cert-manager."
+      },
+      {
+        "endpoint": "auth-oauth-service",
+        "host": "auth.caribedigital.local",
+        "environment": "Producción (DMZ)",
+        "category": "Expiración",
+        "severity": "ALTA",
+        "title": "Certificado próximo a expirar (22 días)",
+        "evidence": "not_after=2026-07-07 (22 días)",
+        "remediation": "Programar renovación urgente antes de 7 días y configurar alertas tempranas de ciclo de vida PKI."
+      },
+      {
+        "endpoint": "internal-admin-portal",
+        "host": "admin.caribedigital.local",
+        "environment": "Producción (Interna)",
+        "category": "Cipher Suite",
+        "severity": "ALTA",
+        "title": "Cipher suite CBC con MAC SHA-1 obsoleto",
+        "evidence": "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA",
+        "remediation": "Reemplazar suites CBC-SHA1 por cifrados AEAD modernos (TLS_AES_256_GCM_SHA384 o ECDHE-*-AES256-GCM-SHA384)."
+      },
+      {
+        "endpoint": "internal-admin-portal",
+        "host": "admin.caribedigital.local",
+        "environment": "Producción (Interna)",
+        "category": "Confianza / SAN",
+        "severity": "ALTA",
+        "title": "Certificado autofirmado (sin cadena CA confiable)",
+        "evidence": "issuer=Self-Signed (admin.caribedigital.local) (self_signed=True)",
+        "remediation": "Emitir certificado mediante la PKI corporativa o una CA pública confiable para evitar bypasses de verificación."
+      },
+      {
+        "endpoint": "internal-admin-portal",
+        "host": "admin.caribedigital.local",
+        "environment": "Producción (Interna)",
+        "category": "Confianza / SAN",
+        "severity": "ALTA",
+        "title": "Hostname no coincide con SAN del certificado",
+        "evidence": "host=admin.caribedigital.local vs SAN=[portal-old.caribedigital.local]",
+        "remediation": "Reemitir el certificado incluyendo el FQDN exacto del servicio en la extensión Subject Alternative Name (SAN)."
+      },
+      {
+        "endpoint": "internal-admin-portal",
+        "host": "admin.caribedigital.local",
+        "environment": "Producción (Interna)",
+        "category": "Expiración",
+        "severity": "ALTA",
+        "title": "Certificado próximo a expirar (12 días)",
+        "evidence": "not_after=2026-06-27 (12 días)",
+        "remediation": "Programar renovación urgente antes de 7 días y configurar alertas tempranas de ciclo de vida PKI."
+      },
+      {
+        "endpoint": "staging-db-cluster",
+        "host": "db-staging.caribedigital.local",
+        "environment": "Staging",
+        "category": "Confianza / SAN",
+        "severity": "ALTA",
+        "title": "Certificado autofirmado (sin cadena CA confiable)",
+        "evidence": "issuer=Self-Signed (db-staging) (self_signed=True)",
+        "remediation": "Emitir certificado mediante la PKI corporativa o una CA pública confiable para evitar bypasses de verificación."
+      },
+      {
+        "endpoint": "mobile-bff-service",
+        "host": "mobile.caribedigital.local",
+        "environment": "Producción (DMZ)",
+        "category": "Expiración",
+        "severity": "MEDIA",
+        "title": "Renovación recomendada pronto (48 días)",
+        "evidence": "not_after=2026-08-02 (48 días)",
+        "remediation": "Planificar la rotación del certificado dentro de la ventana de mantenimiento del próximo mes."
+      }
+    ]
+  },
+  "loopback_scan": null
+}
