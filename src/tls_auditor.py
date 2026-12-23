@@ -461,6 +461,8 @@ def inspect_localhost_tls(
     validate_ports([port])
 
     context = ssl.create_default_context()
+    # Rechaza explícitamente SSLv3/TLS 1.0/TLS 1.1 (obsoletos según RFC 8996 y PCI-DSS v4.0).
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
     context.check_hostname = False
     context.verify_mode = ssl.CERT_NONE
 
